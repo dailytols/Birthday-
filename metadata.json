@@ -1,0 +1,5 @@
+{
+  "name": "bb",
+  "description": "A multi-page interactive web application created as a special birthday surprise, featuring a password unlock, a memory game, a timeline of memories, and a final heartfelt message.",
+  "requestFramePermissions": []
+}

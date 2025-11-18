@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Surprise!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&family=Poppins:wght@300;400;600&family=Dancing+Script:wght@400..700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink: #FFC1CC;
+            --lavender: #E6E6FA;
+            --white: #FFFFFF;
+            --gold: #FFD700;
+            --red-velvet: #8B0000;
+            --memory-bg: #FFE4E1;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden; /* Prevent scrolling on main body for swipe UI */
+            overscroll-behavior: none;
+        }
+        .font-heading {
+            font-family: 'Playfair Display', serif;
+            font-weight: 800;
+        }
+        .font-cursive {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 600;
+        }
+        .page {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100vh; /* Full viewport height */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            transition: opacity 0.7s ease-in-out, transform 0.7s ease-in-out;
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            z-index: 10;
+            overflow-y: auto;
+        }
+        .page-memories {
+            justify-content: flex-start;
+            padding-top: 2rem;
+        }
+        .page.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+            z-index: 20;
+        }
+        .bg-gradient-pink-lavender {
+            background: linear-gradient(135deg, var(--pink), var(--lavender));
+        }
+        .bg-gradient-hot-pink {
+            background: linear-gradient(135deg, #FF69B4, #FFC1CC);
+        }
+        .bg-memories {
+            background-color: var(--memory-bg);
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.2'%3E%3Cpath d='M36 34L30 30.912V36h5.185l.815-.815V34zm12 12L42 42.912V48h5.185l.815-.815V46zM12 10V4h-2V2h-4v2H4v4H2v4h2v2h4v-2h2v-4h2zM12 34V28h-2V26h-4v2H4v4H2v4h2v2h4v-2h2v-4h2zM36 10V4h-2V2h-4v2h-2v4h2v2h4v-2h2zM48 34V28h-2V26h-4v2h-2v4h2v2h4v-2h2zM36 46V40h-2v-2h-4v2h-2v4h2v2h4v-2h2zM12 22V16h-2v-2h-4v2H4v4H2v4h2v2h4v-2h2v-4h2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .fade-in-scale-animation {
+            animation: fadeInScale 1.5s ease-out forwards;
+        }
+        @keyframes fadeInScale {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .hearts-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .heart {
+            position: absolute;
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.5);
+            animation: float 15s infinite linear;
+            bottom: -50px;
+        }
+        @keyframes float {
+            0% { transform: translateY(0) translateX(0); opacity: 0.5; }
+            50% { transform: translateY(-50vh) translateX(var(--wobble-x, 0px)) rotate(var(--rotation, 0deg)); opacity: 0.8; }
+            100% { transform: translateY(-100vh) translateX(0); opacity: 0; }
+        }
+        .btn-surprise {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--white);
+            color: var(--red-velvet);
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 2px solid var(--white);
+            cursor: pointer;
+        }
+        .btn-surprise:hover:not(:disabled) {
+            background-color: var(--red-velvet);
+            color: var(--white);
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 20px rgba(139, 0, 0, 0.5);
+        }
+        .btn-surprise:active:not(:disabled) {
+            transform: translateY(0) scale(1.02);
+            box-shadow: 0 3px 10px rgba(139, 0, 0, 0.4);
+        }
+        .btn-surprise:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .input-secret {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: var(--red-velvet);
+            border: 2px solid var(--gold);
+            outline: none;
+        }
+        .input-secret::placeholder { color: #999; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.5s ease-in-out; }
+        
+        @keyframes zoom-in-out {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .zoom-in-out {
+            animation: zoom-in-out 1.5s ease-in-out infinite;
+        }
+
+
+        /* --- START: TINDER-STYLE CARD STYLES --- */
+        .memories-heading {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            color: var(--red-velvet);
+            margin-bottom: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            background-color: rgba(255, 255, 255, 0.8);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .card-stack-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            width: 100%;
+        }
+        .card-stack {
+            position: relative;
+            width: 90vw;
+            height: 70vh;
+            max-width: 320px; /* Reduced for smaller size */
+            max-height: 500px; /* Reduced for smaller size */
+        }
+        /* This is the frame */
+        .tinder-card {
+            position: absolute;
+            inset: 0;
+            background: #4a2c2a; /* Rich, dark, regal wood color */
+            border-radius: 1rem; /* Outer radius */
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 0 15px rgba(0,0,0,0.6); /* Deeper shadow for regal feel */
+            padding: 1rem; /* Thicker frame */
+            border: 2px solid #2d1a19; /* Darker border for definition */
+            will-change: transform;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+        .tinder-card:active {
+            cursor: grabbing;
+        }
+        /* This is the photo inside the frame */
+        .tinder-card-photo {
+            position: absolute;
+            inset: 1rem; /* Match new, thicker padding */
+            background-size: cover;
+            background-position: center;
+            border-radius: 0.5rem; /* Inner radius */
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            color: white;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.4); /* Inner shadow for depth */
+        }
+        .tinder-card-info {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+        }
+        .tinder-caption {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.7);
+            line-height: 1.2;
+        }
+        .tinder-date {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.7);
+        }
+        .tinder-nav {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            z-index: 10;
+        }
+        .swipe-btn {
+            background: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .swipe-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+        .swipe-btn svg {
+            width: 30px;
+            height: 30px;
+        }
+        /* --- START: LIKE/DISLIKE FEEDBACK STYLES --- */
+        .tinder-feedback {
+            position: absolute;
+            top: 2rem;
+            left: 1.5rem;
+            z-index: 1;
+            font-size: 2.5rem;
+            font-weight: 900;
+            padding: 0.25rem 1rem;
+            border-radius: 0.5rem;
+            border-width: 4px;
+            background-color: rgba(255, 255, 255, 0.95);
+            pointer-events: none;
+        }
+        .tinder-feedback.like {
+            transform: rotate(-15deg);
+            color: #ec4899;
+            border-color: #ec4899;
+        }
+        .tinder-feedback.dislike {
+            transform: rotate(15deg);
+            color: #ef4444;
+            border-color: #ef4444;
+            left: auto;
+            right: 1.5rem;
+        }
+        /* --- END: LIKE/DISLIKE FEEDBACK STYLES --- */
+        /* --- END: TINDER-STYLE CARD STYLES --- */
+
+        #game-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; max-width: 320px; margin: 1rem auto; width: 100%; }
+        .card-container { width: 100%; padding-top: 100%; position: relative; perspective: 800px; }
+        .card {
+            position: absolute; inset: 0; width: 100%; height: 100%; transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+            border-radius: 0.75rem; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); cursor: pointer;
+        }
+        .card.flipped { transform: rotateY(180deg); }
+        @keyframes match-effect {
+            0% { transform: rotateY(180deg) scale(1); opacity: 1; }
+            50% { transform: rotateY(180deg) scale(1.15); opacity: 1; }
+            100% { transform: rotateY(180deg) scale(0); opacity: 0; }
+        }
+        .card.matched {
+            transform: rotateY(180deg) scale(0); /* Fallback */
+            opacity: 0;
+            animation: match-effect 0.7s ease-in-out forwards;
+            pointer-events: none;
+        }
+        .card-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 0.75rem;
+            display: flex; justify-content: center; align-items: center; font-size: 1.8rem;
+            font-weight: bold; color: var(--red-velvet); user-select: none;
+        }
+        .card-back { background-color: var(--pink); border: 3px solid var(--gold); }
+        .card-front { background-color: var(--white); transform: rotateY(180deg); border: 3px solid var(--lavender); }
+        
+        /* --- START: HYPER-REALISTIC BALLOON STYLES --- */
+        .balloon-game-area {
+            position: relative;
+            width: 100%;
+            height: 24rem;
+            margin: 1rem auto;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .sky-background {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, #87CEEB 0%, #B0E0E6 100%);
+            overflow: hidden;
+        }
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            opacity: 0.8;
+            filter: blur(5px);
+            animation: animate-cloud 25s linear infinite;
+        }
+        .cloud-1 { width: 200px; height: 60px; top: 10%; animation-duration: 35s; }
+        .cloud-2 { width: 150px; height: 45px; top: 30%; animation-duration: 25s; animation-delay: -5s; }
+        .cloud-3 { width: 250px; height: 70px; top: 60%; animation-duration: 45s; animation-delay: -10s;}
+        @keyframes animate-cloud {
+            0% { transform: translateX(-150%); }
+            100% { transform: translateX(150%); }
+        }
+        .balloon {
+            position: absolute;
+            width: 80px;
+            height: 100px;
+            cursor: pointer;
+            animation: drift 12s ease-in-out infinite;
+            will-change: transform;
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        }
+        .balloon svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(3px 5px 5px rgba(0,0,0,0.25));
+            overflow: visible;
+        }
+        .balloon-string {
+            stroke: rgba(0,0,0,0.5);
+            stroke-width: 1;
+            fill: none;
+            animation: sway 4s ease-in-out infinite;
+            transform-origin: top center;
+        }
+        .balloon.popped {
+            animation-play-state: paused;
+            transform: scale(1.2);
+            opacity: 0;
+        }
+        @keyframes drift {
+            0% { transform: translateY(5px) translateX(-5px) rotate(-2deg); }
+            20% { transform: translateY(-10px) translateX(10px) rotate(5deg); }
+            40% { transform: translateY(0px) translateX(-10px) rotate(-4deg); }
+            60% { transform: translateY(-15px) translateX(5px) rotate(3deg); }
+            80% { transform: translateY(5px) translateX(-5px) rotate(-2deg); }
+            100% { transform: translateY(5px) translateX(-5px) rotate(-2deg); }
+        }
+        @keyframes sway {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(6deg); }
+        }
+        .password-letter {
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--red-velvet);
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 4px solid var(--gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(5px);
+        }
+        /* --- END: HYPER-REALISTIC BALLOON STYLES --- */
+
+        /* --- Confetti Cannon Styles --- */
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+        .confetti-particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            animation: confetti-blast 5s ease-out forwards;
+        }
+        @keyframes confetti-blast {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 1;
+            }
+            20% {
+                transform: translate(var(--x-end), -200px) rotate(360deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--x-end-fall), 100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        /* --- Button Press Effect --- */
+        .pro-btn {
+            box-shadow: 0 5px 0 0 #9d174d; 
+            transition: all 0.1s ease-out;
+            font-weight: bold;
+        }
+        .pro-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 0 #9d174d;
+        }
+        
+        /* --- Letter Styling (Notepad Style) --- */
+        .notepad-view {
+            background-color: #fefee8; 
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background-image: linear-gradient(to bottom, transparent 19px, #d1d5db 1px);
+            background-size: 100% 20px; 
+            padding: 25px 30px; 
+            line-height: 2; /* Increased for spacing */
+            font-family: 'Caveat', cursive; /* Cursive Handwriting Font */
+            font-size: clamp(1.4rem, 6vw, 1.8rem); /* Responsive font size */
+            color: #374151; /* Dark gray for ink */
+            position: relative;
+            border-left: 15px solid #ef4444; /* Red margin line */
+            will-change: scroll-position;
+        }
+
+        /* Typing cursor animation */
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #374151; }
+        }
+
+        .typing-cursor {
+            display: inline-block;
+            border-right: 3px solid #374151;
+            animation: blink-caret 0.75s step-end infinite;
+        }
+
+        /* Hide Scrollbar Utility */
+        .hide-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+        
+        /* --- COMPREHENSIVE MOBILE RESPONSIVENESS --- */
+        @media (max-width: 768px) {
+            /* General Page Adjustments */
+            .page {
+                padding: 1rem;
+            }
+
+            /* Typography Scaling */
+            .text-5xl, .md\:text-6xl { font-size: 2.5rem !important; }
+            .text-4xl { font-size: 2rem !important; }
+            .text-2xl, .md\:text-3xl { font-size: 1.125rem !important; }
+            .text-xl, .md\:text-2xl { font-size: 1rem !important; }
+
+            /* Container Padding & Sizing */
+            .bg-black.bg-opacity-20 {
+                padding: 1.25rem;
+                max-width: 100%;
+            }
+
+            .min-h-\[6rem\] {
+                min-height: 4rem;
+            }
+
+            /* Memories Page (Tinder) */
+            .memories-heading {
+                font-size: 1.6rem;
+                margin-bottom: 0.5rem;
+            }
+            .card-stack {
+                max-width: 280px;
+                max-height: 420px;
+            }
+            .tinder-caption {
+                font-size: 1.5rem;
+            }
+            .tinder-date {
+                font-size: 0.8rem;
+            }
+            .swipe-btn {
+                width: 50px;
+                height: 50px;
+            }
+            .swipe-btn svg {
+                width: 25px;
+                height: 25px;
+            }
+            .tinder-feedback {
+                font-size: 2rem;
+                padding: 0.1rem 0.75rem;
+            }
+
+
+            /* Game Page */
+            #game-board {
+                gap: 0.25rem;
+            }
+            .card-face {
+                font-size: 1.5rem;
+            }
+
+            /* Balloon Pop Page */
+            .balloon-game-area {
+                height: 20rem;
+            }
+            .balloon {
+                width: 60px;
+                height: 75px;
+            }
+            .password-letter {
+                padding: 1.5rem;
+            }
+            .password-letter .font-heading {
+                font-size: 2.5rem !important;
+            }
+            .password-letter .font-cursive {
+                font-size: 1rem !important;
+            }
+
+
+            /* Final Letter Page */
+            .notepad-view {
+                padding: 20px 25px;
+                font-size: clamp(1.2rem, 5vw, 1.5rem);
+            }
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-gray-100 relative antialiased">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
